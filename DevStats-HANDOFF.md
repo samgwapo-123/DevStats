@@ -435,11 +435,11 @@ Rules:
 ## 15. Current status
 
 - Phase: 1 — Foundations + login + own stats
-- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); Supabase connected and `/api/health` confirms database connectivity; Redis health probe implemented
-- In progress: Part B — Upstash Redis and GitHub App credentials
-- Next step: Set up Upstash Redis, add its URL to the ignored backend `.env`, and verify both database and Redis health
+- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); Supabase and Upstash connected and `/api/health` confirms both connections
+- In progress: Part B — GitHub App credentials
+- Next step: Create the GitHub App, add its client ID and secret to the ignored backend `.env`, and verify the GitHub integration configuration
 - Known issues / decisions:
   - Login-first via GitHub App (read-only), plus public `/u/{username}` page
   - Hosted Supabase Postgres + Upstash Redis; no Docker
   - `backend/.env` contains local secrets and is ignored by Git; `.env.example` has names only
-  - Redis and GitHub credentials are not configured yet; Redis health remains `not_configured`
+  - GitHub App credentials are not configured yet; Redis health is verified
