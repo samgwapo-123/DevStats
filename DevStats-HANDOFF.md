@@ -435,7 +435,7 @@ Rules:
 ## 15. Current status
 
 - Phase: 1 — Foundations + login + own stats
-- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); Part B Supabase connection configured locally and `/api/health` confirms database connectivity
+- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); Supabase connected and `/api/health` confirms database connectivity; Redis health probe implemented
 - In progress: Part B — Upstash Redis and GitHub App credentials
 - Next step: Set up Upstash Redis, add its URL to the ignored backend `.env`, and verify both database and Redis health
 - Known issues / decisions:

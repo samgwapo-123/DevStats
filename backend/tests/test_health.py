@@ -47,3 +47,25 @@ async def test_health_marks_database_unavailable_without_leaking_connection_deta
     assert response.json()["status"] == "degraded"
     assert response.json()["dependencies"]["database"] == "unavailable"
     assert "postgresql" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_health_marks_redis_unavailable_without_leaking_connection_details(monkeypatch) -> None:
+    async def unavailable(_: str) -> bool:
+        return False
+
+    monkeypatch.setattr(
+        main,
+        "get_settings",
+        lambda: Settings(env="test", database_url=None, redis_url="rediss://default:secret@example"),
+    )
+    monkeypatch.setattr(main, "check_redis_connection", unavailable)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url="http://test",
+    ) as client:
+        response = await client.get("/api/health")
+
+    assert response.json()["status"] == "degraded"
+    assert response.json()["dependencies"]["redis"] == "unavailable"
+    assert "rediss" not in response.text

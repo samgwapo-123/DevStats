@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 
+from app.cache import check_redis_connection
 from app.config import get_settings
 from app.db.health import check_database_connection
 
@@ -15,7 +16,9 @@ async def health() -> dict[str, object]:
     database = "not_configured"
     if settings.database_url:
         database = "ok" if await check_database_connection(settings.database_url) else "unavailable"
-    redis = "not_configured" if not settings.redis_url else "not_checked"
+    redis = "not_configured"
+    if settings.redis_url:
+        redis = "ok" if await check_redis_connection(settings.redis_url) else "unavailable"
     return {
         "status": "degraded" if "unavailable" in (database, redis) else "ok",
         "environment": settings.env,
