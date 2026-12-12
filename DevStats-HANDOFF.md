@@ -1,7 +1,7 @@
 # DevStats — Project Handoff
 
 > Read this file first. It explains what DevStats is, how it is built, and the order to build it in.
-> Status: **Not started.** Update the "Current status" section (bottom) as work progresses.
+> Status: **Phase 1 in progress.** See the "Current status" section (bottom) for the latest state.
 
 ---
 
