@@ -1,13 +1,13 @@
-# DevPulse — Project Handoff
+# DevStats — Project Handoff
 
-> Read this file first. It explains what DevPulse is, how it is built, and the order to build it in.
+> Read this file first. It explains what DevStats is, how it is built, and the order to build it in.
 > Status: **Not started.** Update the "Current status" section (bottom) as work progresses.
 
 ---
 
-## 1. What DevPulse is
+## 1. What DevStats is
 
-DevPulse is a web app that turns a developer's GitHub activity into a clear analytics dashboard.
+DevStats is a web app that turns a developer's GitHub activity into a clear analytics dashboard.
 
 It has **two ways in**:
 
@@ -63,7 +63,7 @@ A classic OAuth App needs the `repo` scope to read private repos, and that scope
 - Account permissions: none required (optionally Email addresses: Read).
 - Where can it be installed: Any account.
 
-**Important:** a GitHub App user token can see private repos **only where the app is installed**. Public data works without installation. The UI should explain this and link to the app's install page ("Include private repos → choose which repos DevPulse can read").
+**Important:** a GitHub App user token can see private repos **only where the app is installed**. Public data works without installation. The UI should explain this and link to the app's install page ("Include private repos → choose which repos DevStats can read").
 
 ### Login flow
 1. User clicks **Sign in with GitHub** → frontend goes to `GET /api/auth/login`.
@@ -99,8 +99,8 @@ module.exports = {
 ## 4. Folder structure
 
 ```
-devpulse/
-├── DevPulse-HANDOFF.md        # this file
+devstats/
+├── DevStats-HANDOFF.md        # this file
 ├── README.md                  # public README (written near the end)
 ├── .env.example
 ├── frontend/                  # Next.js app
@@ -241,7 +241,7 @@ Example `GET /api/me/summary`:
 
 ---
 
-## 8. Backend API (DevPulse's own endpoints)
+## 8. Backend API (DevStats's own endpoints)
 
 All paths are under `/api` and reached through the Next.js rewrite.
 
@@ -402,6 +402,24 @@ Build strictly in order. Each phase must be deployable and working before starti
 - Record non-obvious decisions in code comments or in this file.
 
 ---
+
+## Division of work
+
+**The agent does ALL coding and file edits**, including writing values into `.env`, wiring up the integrations, migrations, configs, tests, and fixes. The owner (Psalm) writes no code.
+
+**The owner only does the website parts:** creating accounts and projects on Supabase, Upstash, and GitHub, and copying the keys they show. The agent must GUIDE him through each of these.
+
+When a task needs an external account or key, the agent must stop and give a short guide:
+1. What the service is and why DevStats needs it (2-3 sentences).
+2. Exact steps: which site, where to click, what settings to choose, which values to copy.
+3. What to give the agent (e.g. "paste the connection string here") and which `.env` variable it goes into.
+4. After the agent adds it, the agent runs a check itself (e.g. `/api/health`) and reports whether it works.
+
+Rules:
+- Wait for the owner to confirm before moving on to anything that depends on the key.
+- `.env` must stay in `.gitignore`. Maintain `.env.example` with names only, no values.
+- Keep working on code that does NOT depend on the pending setup, so the owner is never blocked.
+- If setup fails, help troubleshoot from the owner's error messages.
 
 ## 14. Notes for the AI assistant
 
