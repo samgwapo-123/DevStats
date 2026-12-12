@@ -1,0 +1,7 @@
+{
+  "login": "sample-dev",
+  "name": "Sample Developer",
+  "avatar_url": "https://avatars.example/sample-dev.png",
+  "followers": 25,
+  "created_at": "2021-03-10T12:00:00Z"
+}

@@ -434,10 +434,11 @@ Rules:
 
 ## 15. Current status
 
-- Phase: not started
-- Done: —
-- In progress: —
-- Next step: Phase 1 — create Supabase + Upstash, then the FastAPI skeleton and `/api/health`
+- Phase: 1 — Foundations + login + own stats
+- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); 11 backend tests pass and the frontend production build succeeds
+- In progress: Part A commit
+- Next step: Part B — create Supabase, Upstash, and GitHub App credentials one at a time; then configure `.env` and verify database and Redis health
 - Known issues / decisions:
   - Login-first via GitHub App (read-only), plus public `/u/{username}` page
   - Hosted Supabase Postgres + Upstash Redis; no Docker
+  - Database, Redis, and GitHub credentials are intentionally not configured yet; `/api/health` reports those services as unconfigured or unchecked until Part B

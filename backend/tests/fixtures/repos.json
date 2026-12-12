@@ -1,0 +1,6 @@
+[
+  {"name":"web-app","full_name":"sample-dev/web-app","private":false,"fork":false,"stargazers_count":12,"forks_count":3,"language":"TypeScript","pushed_at":"2026-12-01T00:00:00Z"},
+  {"name":"tools","full_name":"sample-dev/tools","private":false,"fork":false,"stargazers_count":4,"forks_count":1,"language":"Python","pushed_at":"2026-08-01T00:00:00Z"},
+  {"name":"secret-project","full_name":"sample-dev/secret-project","private":true,"fork":false,"stargazers_count":30,"forks_count":8,"language":"Rust","pushed_at":"2026-12-02T00:00:00Z"},
+  {"name":"upstream-copy","full_name":"sample-dev/upstream-copy","private":false,"fork":true,"stargazers_count":100,"forks_count":40,"language":"Go","pushed_at":"2026-12-03T00:00:00Z"}
+]
