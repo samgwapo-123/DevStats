@@ -399,6 +399,7 @@ Build strictly in order. Each phase must be deployable and working before starti
 - Frontend: strict TypeScript, typed API wrappers in `lib/api.ts`, relative `/api/...` URLs only.
 - Tests never hit the live GitHub API; use saved JSON fixtures.
 - Small, focused commits with clear messages.
+- Use Conventional Commits and push each phase to a plain branch name such as `phase-2` or `phase-3`. Run backend tests, the frontend production build and live checks of new and existing flows. Share a commit summary and results with Psalm. Wait for his explicit instruction after review before merging or pushing to `main`.
 - Record non-obvious decisions in code comments or in this file.
 
 ---
