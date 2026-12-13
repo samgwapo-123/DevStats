@@ -7,6 +7,25 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
+def aggregate_contributions(collection: dict[str, Any]) -> dict[str, Any]:
+    """Group calendar days by year and month without adding restricted events twice."""
+    calendar = collection["contributionCalendar"]
+    days = []
+    monthly: Counter[str] = Counter()
+    for week in calendar["weeks"]:
+        for item in week["contributionDays"]:
+            day = item["date"]
+            count = item["contributionCount"]
+            days.append({"day": day, "count": count})
+            monthly[day[:7]] += count
+    return {
+        "total": calendar["totalContributions"],
+        "restricted": collection["restrictedContributionsCount"],
+        "days": days,
+        "monthly": dict(sorted(monthly.items())),
+    }
+
+
 def _is_private(repo: dict[str, Any]) -> bool:
     return bool(repo.get("private", repo.get("visibility") == "private"))
 

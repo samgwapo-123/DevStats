@@ -9,48 +9,50 @@ from typing import Annotated, Any, NoReturn
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.crypto import TokenCipher
+from app.auth.renewal import access_token, reconnect
 from app.config import Settings, get_settings
 from app.db.models import User
+from app.db.session import get_db_session
 from app.github.client import GitHubAPIError, GitHubClient
+from app.github.graphql import CONTRIBUTIONS
 from app.routers.auth import get_current_user, redis_dependency
-from app.schemas.me import MeLanguages, MeRepo, MeSummary
-from app.services.aggregation import aggregate_languages, aggregate_summary
+from app.schemas.me import Dashboard, MeContributions, MeLanguages, MeRepo, MeSummary
+from app.services.aggregation import aggregate_contributions, aggregate_languages, aggregate_summary
 
 router = APIRouter(prefix="/api/me", tags=["account"])
 SUMMARY_TTL = 600
 REPOS_TTL = 600
 LANGUAGES_TTL = 3600
+CONTRIBUTIONS_TTL = 3600
+REFRESH_INTERVAL = 60
 
 
 async def get_github_client(
     user: Annotated[User, Depends(get_current_user)],
     settings: Annotated[Settings, Depends(get_settings)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AsyncIterator[GitHubClient]:
-    """Decrypt the signed-in user's token and provide a request-scoped GitHub client."""
-    if user.needs_reauth:
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "reauth_required", "message": "Reconnect your GitHub account."},
-        )
-    if not user.access_token_enc:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    if user.access_token_expires_at and user.access_token_expires_at <= datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "reauth_required", "message": "Reconnect your GitHub account."},
-        )
-    if not settings.token_encryption_key:
-        raise HTTPException(status_code=503, detail="Token encryption is not configured")
+    """Resolve credentials before serving even a cached dashboard response."""
     try:
-        token = TokenCipher(settings.token_encryption_key).decrypt(user.access_token_enc)
-    except ValueError as exc:
-        raise HTTPException(status_code=503, detail="Stored GitHub token cannot be decrypted") from exc
+        token = await access_token(user, db, settings)
+    except ValueError:
+        raise HTTPException(503, "Stored GitHub credentials are unavailable") from None
 
+    used = user.access_token_enc
     client = GitHubClient(token)
     try:
         yield client
+    except GitHubAPIError as exc:
+        if exc.status_code != 401:
+            raise
+        # A delayed 401 must not invalidate a newer login or rotation.
+        await db.refresh(user, with_for_update=True)
+        if user.access_token_enc == used:
+            user.needs_reauth = True
+        await db.commit()
+        raise reconnect() from None
     finally:
         await client.aclose()
 
@@ -97,7 +99,7 @@ async def _access(client: GitHubClient, github_id: int) -> str:
 
 def _raise_github_error(exc: Exception) -> NoReturn:
     if isinstance(exc, GitHubAPIError) and exc.status_code == 401:
-        raise HTTPException(401, {"code": "reauth_required", "message": "Reconnect GitHub."}) from exc
+        raise exc
     if isinstance(exc, GitHubAPIError) and exc.status_code == 429:
         raise HTTPException(
             status_code=429,
@@ -179,3 +181,50 @@ async def languages(
     result.update(fetched_at=datetime.now(timezone.utc).isoformat(), cached=False)
     await _cache_set(redis, key, result, LANGUAGES_TTL)
     return result
+
+
+@router.get("/contributions")
+async def contributions(
+    user: Annotated[User, Depends(get_current_user)],
+    client: Annotated[GitHubClient, Depends(get_github_client)],
+    redis: Annotated[Redis, Depends(redis_dependency)],
+) -> MeContributions:
+    key = _cache_key(user, "contrib")
+    cached = await _cache_get(redis, key)
+    if cached is not None:
+        return MeContributions.model_validate({**cached, "cached": True})
+    try:
+        data = await client.graphql(CONTRIBUTIONS)
+        result = MeContributions(
+            **aggregate_contributions(data["viewer"]["contributionsCollection"]),
+            fetched_at=datetime.now(timezone.utc),
+        )
+    except (GitHubAPIError, httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        _raise_github_error(exc)
+    await _cache_set(redis, key, result.model_dump(mode="json"), CONTRIBUTIONS_TTL)
+    return result
+
+
+@router.post("/refresh")
+async def refresh(
+    user: Annotated[User, Depends(get_current_user)],
+    client: Annotated[GitHubClient, Depends(get_github_client)],
+    redis: Annotated[Redis, Depends(redis_dependency)],
+) -> Dashboard:
+    """Limit refreshes per account across sessions and invalidate only this login's data."""
+    lock = f"me:{user.id}:refresh_lock"
+    if not await redis.set(lock, "1", nx=True, ex=REFRESH_INTERVAL):
+        raise HTTPException(
+            429,
+            {"code": "refresh_too_soon", "message": "Please wait before refreshing again."},
+            headers={"Retry-After": str(max(1, await redis.ttl(lock)))},
+        )
+    names = ("repos", "summary", "languages", "contrib")
+    await redis.delete(*(_cache_key(user, name) for name in names))
+    # Summary fills the shared repository cache before language requests begin.
+    return Dashboard.model_validate({
+        "summary": await summary(user, client, redis),
+        "repositories": await repositories(user, client, redis),
+        "languages": await languages(user, client, redis),
+        "contributions": await contributions(user, client, redis),
+    })

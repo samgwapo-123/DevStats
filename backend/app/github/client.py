@@ -77,6 +77,29 @@ class GitHubClient:
             reset_at=int(reset_at) if reset_at and reset_at.isdigit() else None,
         )
 
+    async def graphql(self, query: str) -> dict[str, Any]:
+        """Reject partial responses so incomplete calendars never enter the cache."""
+        url = urljoin(self._base_url, "graphql")
+        response = await self._http.post(url, headers=self._headers(url), json={"query": query})
+        self._update_rate_limit(response)
+        if response.is_error:
+            status = response.status_code
+            if status == 403 and self.rate_limit.remaining == 0:
+                status = 429
+            raise GitHubAPIError(status, "GitHub GraphQL request failed", self.rate_limit)
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid GraphQL response")
+        if errors := payload.get("errors"):
+            limited = any(
+                isinstance(error, dict) and error.get("type") == "RATE_LIMITED"
+                for error in errors
+            )
+            raise GitHubAPIError(429 if limited else 502, "GraphQL error", self.rate_limit)
+        if not isinstance(payload.get("data"), dict):
+            raise ValueError("Missing GraphQL data")
+        return payload["data"]
+
     async def get(self, path_or_url: str) -> Any:
         """Fetch one JSON response, reusing a cached body after a 304."""
         url = path_or_url if path_or_url.startswith("https://") else urljoin(self._base_url, path_or_url.lstrip("/"))

@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from urllib.parse import urlencode
 
 import httpx
+from pydantic import BaseModel, PositiveInt, SecretStr
 
 
 AUTHORIZE_URL = "https://github.com/login/oauth/authorize"
@@ -13,6 +14,49 @@ USER_URL = "https://api.github.com/user"
 
 class GitHubOAuthError(RuntimeError):
     """Raised when GitHub rejects or cannot complete an authorization request."""
+
+
+class RefreshRejected(GitHubOAuthError):
+    """GitHub explicitly rejected the user's refresh token."""
+
+
+class TokenPair(BaseModel):
+    access_token: SecretStr
+    refresh_token: SecretStr
+    expires_in: PositiveInt
+    refresh_token_expires_in: PositiveInt
+
+
+async def refresh_tokens(refresh_token: str, *, client_id: str, client_secret: str) -> TokenPair:
+    """Keep credentials in the request body and upstream error payloads out of logs."""
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            response = await client.post(
+                ACCESS_TOKEN_URL,
+                headers={"Accept": "application/json"},
+                data={
+                    "grant_type": "refresh_token",
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "refresh_token": refresh_token,
+                },
+            )
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise ValueError
+        if response.status_code in (200, 400, 401, 422) and payload.get("error") in (
+            "bad_refresh_token", "invalid_grant"
+        ):
+            raise RefreshRejected
+        response.raise_for_status()
+        if payload.get("error"):
+            raise ValueError
+        pair = TokenPair.model_validate(payload)
+        if not pair.access_token or not pair.refresh_token:
+            raise ValueError
+        return pair
+    except (httpx.HTTPError, ValueError):
+        raise GitHubOAuthError("GitHub token renewal failed") from None
 
 
 def authorization_url(client_id: str, state: str, redirect_uri: str) -> str:
