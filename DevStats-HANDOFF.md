@@ -439,4 +439,4 @@ Rules:
 - Phase 1 completed on 2026-12-13 for the signed-in account's public and private repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
 - After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
-- Phase 2 begins with token refresh. No public token is required until Phase 3.
+- On `phase-2` only, `df2ce74` renews expiring tokens under a database row lock and handles revoked access. 20 tests and the frontend build passed. Live identity and health checks passed. Rotation was mocked because the live token was still valid. Next, implement contributions. No public token is required until Phase 3.
