@@ -343,16 +343,16 @@ Runs daily (APScheduler inside FastAPI, or an external cron calling a protected 
 Build strictly in order. Each phase must be deployable and working before starting the next.
 
 ### Phase 1 — Foundations + login + own stats (MVP)
-- [ ] Create Supabase project and Upstash Redis database; fill `.env`
-- [ ] FastAPI skeleton, config, `/api/health`
-- [ ] SQLAlchemy + Alembic, `users` table migration
-- [ ] Create GitHub App (section 3) and store client id/secret
-- [ ] Auth: login, callback (state check, code exchange), encrypted token storage, Redis sessions, logout, `/api/me`
-- [ ] GitHub client: token, pagination, ETags, rate-limit handling
-- [ ] `/api/me/summary`, `/repos`, `/languages` with aggregation in `services/`
-- [ ] Unit tests for aggregation functions and token encryption (pytest, JSON fixtures, no live API)
-- [ ] Next.js: rewrites, landing page with Sign in button, `/dashboard` with profile card, totals, top repos, language chart
-- [ ] UI states: loading, logged out, reauth required, "install app to include private repos"
+- [x] Create Supabase project and Upstash Redis database; fill `.env`
+- [x] FastAPI skeleton, config, `/api/health`
+- [x] SQLAlchemy + Alembic, `users` table migration
+- [x] Create GitHub App (section 3) and store client id/secret
+- [x] Auth: login, callback (state check, code exchange), encrypted token storage, Redis sessions, logout, `/api/me`
+- [x] GitHub client: token, pagination, ETags, rate-limit handling
+- [x] `/api/me/summary`, `/repos`, `/languages` with aggregation in `services/`
+- [x] Unit tests for aggregation functions and token encryption (pytest, JSON fixtures, no live API)
+- [x] Next.js: rewrites, landing page with Sign in button, `/dashboard` with profile card, totals, top repos, language chart
+- [x] UI states: loading, logged out, reauth required, "install app to include private repos"
 
 ### Phase 2 — Activity + freshness
 - [ ] Token refresh logic + `needs_reauth` handling
@@ -434,8 +434,7 @@ Rules:
 
 ## 15. Current status
 
-- Phase 1 implementation is in place through the signed-in dashboard. Live acceptance remains open.
-- Supabase migrations through `20261213_02` applied. The backend uses Redis for browser-bound OAuth state, sessions and account caches scoped to the latest login.
-- 14 backend tests passed including mocked authentication and analytics. Next.js production build passed with TypeScript.
-- Next, complete GitHub consent on localhost, confirm repository access and verify logout. See `HANDOFF.md` for the remaining checks.
-- Automatic token refresh belongs to Phase 2. The public token is only needed for Phase 3.
+- Phase 1 completed on 2026-12-13 for the signed-in account's public repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
+- Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
+- Private repository access needs optional GitHub App installation. Live private data and the original browser's logout button were not exercised.
+- Phase 2 begins with token refresh. No public token is required until Phase 3.

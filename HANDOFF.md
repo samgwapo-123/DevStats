@@ -2,7 +2,7 @@
 
 ## Current goal
 
-Finish live Phase 1 verification. The dashboard and authentication code are committed. Stay in Phase 1 until the owner completes GitHub authorization.
+Phase 1 is complete for the owner's public repositories. Phase 2 is next.
 
 ## What works
 
@@ -10,11 +10,14 @@ Finish live Phase 1 verification. The dashboard and authentication code are comm
 - The GitHub App credentials and Fernet key load from ignored `backend/.env`.
 - All 14 backend tests passed. The mocked dashboard flow covers browser-bound state, encrypted credentials, session cookies, account data, repository cache reuse, language aggregation and logout.
 - The Next.js production build passed with TypeScript. The dashboard uses relative API requests and offers GitHub repository selection when access is partial or missing.
-- Local checks through Next.js returned 200 for both pages, 401 for signed-out `/api/me`, and 302 to GitHub with an OAuth cookie for `/api/auth/login`. The check stopped before consent.
+- Local checks through Next.js returned 200 for both pages, 401 for signed-out `/api/me`, and 302 to GitHub with an OAuth cookie for `/api/auth/login`. The owner subsequently completed consent.
+
+- Live checks on 2026-12-13 confirmed login, readable encrypted token pairs and dashboard caches. All 15 public repository IDs, followers, stars, forks, primary languages and language bytes matched GitHub. Activity buckets matched the cached push dates.
+- The owner session was invalidated directly in Redis. A separate signed-out browser showed the login prompt. The authenticated logout endpoint has mock coverage only.
 
 ## What's broken or unknown
 
-- OAuth callback behavior has not yet been verified end to end.
+- The GitHub App was authorized but not installed on the personal account. Private access has mock coverage only.
 - `GITHUB_PUBLIC_TOKEN` is still unset.
 - Gitleaks is not installed. The prior manual scan is limited and does not replace a dedicated scanner.
 - Health was verified against the current local credentials, but credentials have not been rotated since they were shared in this chat. Rotate before production use.
@@ -25,10 +28,10 @@ Finish live Phase 1 verification. The dashboard and authentication code are comm
 - Use Supabase shared Session pooler (port 5432) with asyncpg and TLS; avoid transaction pooling for this backend.
 - Use Upstash TCP `rediss://` with redis-py asyncio and explicit timeouts.
 - Keep GitHub access server-side and request read-only GitHub App permissions. Public aggregation must omit private repo details and counts.
-- Preserve strict phase order: finish Part B, then Part C, then Phase 2.
+- Preserve strict phase order: continue with Phase 2 before public profiles.
 
 ## Next 3 tasks
 
-1. Sign in through http://localhost:3000 and confirm GitHub returns to /dashboard with the expected account.
-2. Check the repository selection, public and private counts, language chart and sign-out with real data.
-3. Resolve any discrepancies and record the live results before moving to Phase 2.
+1. Implement token refresh and handle revoked authorization.
+2. Add the contributions endpoint and calendar with monthly totals.
+3. Add the refresh lock, update action and activity breakdown.
