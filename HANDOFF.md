@@ -2,7 +2,7 @@
 
 ## Current goal
 
-Phase 1 is complete for the owner's public repositories. Phase 2 is next.
+Phase 1 is complete for the signed-in dashboard, including private repositories. Phase 2 is next.
 
 ## What works
 
@@ -15,9 +15,10 @@ Phase 1 is complete for the owner's public repositories. Phase 2 is next.
 - Live checks on 2026-12-13 confirmed login, readable encrypted token pairs and dashboard caches. All 15 public repository IDs, followers, stars, forks, primary languages and language bytes matched GitHub. Activity buckets matched the cached push dates.
 - The owner session was invalidated directly in Redis. A separate signed-out browser showed the login prompt. The authenticated logout endpoint has mock coverage only.
 
+- After installation and a fresh login, GitHub confirmed all-repository access with read-only Metadata and Contents. The signed-in dashboard matched live repository IDs, visibility, counts, stars, forks and language bytes across public and private repositories.
+
 ## What's broken or unknown
 
-- The GitHub App was authorized but not installed on the personal account. Private access has mock coverage only.
 - `GITHUB_PUBLIC_TOKEN` is still unset.
 - Gitleaks is not installed. The prior manual scan is limited and does not replace a dedicated scanner.
 - Health was verified against the current local credentials, but credentials have not been rotated since they were shared in this chat. Rotate before production use.

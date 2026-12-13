@@ -434,7 +434,7 @@ Rules:
 
 ## 15. Current status
 
-- Phase 1 completed on 2026-12-13 for the signed-in account's public repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
+- Phase 1 completed on 2026-12-13 for the signed-in account's public and private repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
-- Private repository access needs optional GitHub App installation. Live private data and the original browser's logout button were not exercised.
+- After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
 - Phase 2 begins with token refresh. No public token is required until Phase 3.
