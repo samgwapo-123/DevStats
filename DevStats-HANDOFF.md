@@ -354,11 +354,11 @@ Build strictly in order. Each phase must be deployable and working before starti
 - [x] Next.js: rewrites, landing page with Sign in button, `/dashboard` with profile card, totals, top repos, language chart
 - [x] UI states: loading, logged out, reauth required, "install app to include private repos"
 
-### Phase 2 — Activity + freshness
-- [ ] Token refresh logic + `needs_reauth` handling
-- [ ] GraphQL client + `/api/me/contributions`
-- [ ] Contribution heatmap, monthly trend chart, activity breakdown
-- [ ] Refresh button + `/api/me/refresh` with 60s lock; show "Last updated" time
+### Phase 2 — Activity + freshness (implemented on phase-2, pending review)
+- [x] Token refresh logic + `needs_reauth` handling
+- [x] GraphQL client + `/api/me/contributions`
+- [x] Contribution heatmap, monthly trend chart, activity breakdown
+- [x] Refresh button + `/api/me/refresh` with 60s lock; show "Last updated" time
 
 ### Phase 3 — Public profiles + compare
 - [ ] `GITHUB_PUBLIC_TOKEN` client, `/api/public/*` routes reusing `services/`
@@ -439,4 +439,5 @@ Rules:
 - Phase 1 completed on 2026-12-13 for the signed-in account's public and private repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
 - After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
-- On `phase-2` only, `df2ce74` renews expiring tokens under a database row lock and handles revoked access. 20 tests and the frontend build passed. Live identity and health checks passed. Rotation was mocked because the live token was still valid. Next, implement contributions. No public token is required until Phase 3.
+- On `phase-2` only, token renewal, contributions, activity charts and rate-limited refresh are implemented. 22 backend tests and the production build passed. Live checks confirmed calendar data, cache reuse and cooldown. Rotation was mocked. GitHub's total can differ from daily sums, so the UI labels both.
+- Next, review the signed-in UI. Keep feature changes off main until Psalm approves the merge.
