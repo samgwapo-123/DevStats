@@ -46,3 +46,31 @@ h1 { margin: 14px 0; font-size: clamp(36px, 7vw, 58px); line-height: 1.05; }
 .language-list strong { text-align: right; font-variant-numeric: tabular-nums; }
 .dashboard-header { flex-wrap: wrap; }
 .dashboard-shell { overflow-wrap: anywhere; }
+.dashboard-actions, .chart-heading, .activity-counts, .legend {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.dashboard-actions button { margin: 0; font: inherit; cursor: pointer; }
+.dashboard-actions button:disabled { opacity: .65; cursor: wait; }
+.sign-out { border: 0; background: transparent; color: #365365; text-decoration: underline; }
+.updated, .activity-panel small { color: #526575; font-size: 14px; }
+.activity-panel { margin-bottom: 18px; }
+.activity-panel h2 { margin: 0; }
+.activity-panel h3 { margin: 24px 0 12px; font-size: 16px; }
+.chart-heading { justify-content: space-between; }
+.chart-scroll { overflow-x: auto; margin: 14px 0; padding-bottom: 5px; }
+.heatmap {
+  display: grid; grid-template-rows: 20px repeat(7, 1fr); gap: 3px;
+  grid-auto-columns: minmax(12px, 1fr); min-width: 810px;
+}
+.heatmap > div { aspect-ratio: 1; border-radius: 3px; cursor: crosshair; }
+.heatmap > div:hover { outline: 2px solid #14212b; }
+.heatmap span { grid-row: 1; white-space: nowrap; color: #526575; font-size: 12px; }
+.legend { gap: 4px; }
+.legend i { width: 12px; height: 12px; border-radius: 2px; }
+.monthly { display: flex; align-items: end; min-width: 690px; gap: 8px; }
+.monthly > div { flex: 1; text-align: center; font-size: 12px; }
+.monthly i { display: block; background: #087665; border-radius: 4px 4px 0 0; margin: 6px auto; width: 72%; }
+.monthly span { color: #526575; white-space: nowrap; }
+.activity-counts { margin-bottom: 12px; color: #526575; font-size: 14px; }
+.activity-counts span { flex: 1 1 145px; border-left: 3px solid #69c6ab; padding-left: 12px; }
+.activity-counts strong { display: block; color: #172b3a; font-size: 18px; margin-bottom: 4px; }
