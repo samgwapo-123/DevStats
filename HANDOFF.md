@@ -2,7 +2,7 @@
 
 ## Current goal
 
-Resume on the existing `phase-2` branch tracking `origin/phase-2`. The verified Phase 1 MVP is on `main` at `ff8723e`. As of 2026-12-13, the branch differs from that baseline only in the two handoff files. Phase 2 implementation has not started. Begin with automatic token renewal. Read `DevStats-HANDOFF.md` for the full design and instructions, especially sections 3, 9 and 11–15.
+Resume on the existing `phase-2` branch tracking `origin/phase-2`. The verified Phase 1 baseline is `ff8723e`. PR #1 merged documentation into `main` at `b9060cf`. As of 2026-12-13, Phase 2 implementation has not started. Begin with automatic token renewal. Read `DevStats-HANDOFF.md` for the full design and instructions, especially sections 3, 9 and 11–15.
 
 ## What works
 
@@ -21,7 +21,8 @@ Resume on the existing `phase-2` branch tracking `origin/phase-2`. The verified 
 ## Key decisions
 
 - Use plain branch names such as `phase-2` and `phase-3`. Commit focused changes using Conventional Commits and push to the phase branch.
-- Run backend tests, the frontend production build and live checks of new and existing flows. Give Psalm a commit summary, results and [GitHub comparison](https://github.com/samgwapo-123/DevStats/compare/main...phase-2) so he can practice PR review. Use base `main` and compare `phase-2`. The PR walkthrough was instructional. Wait for explicit approval after review before merging or pushing to `main`.
+- For phase work, run backend tests, the frontend production build and live checks. Give Psalm a commit summary, results and [GitHub comparison](https://github.com/samgwapo-123/DevStats/compare/main...phase-2). Wait for explicit approval after review before merging or pushing phase work to `main`.
+- Handoff exception: publish only `HANDOFF.md` and relevant `DevStats-HANDOFF.md` updates directly to `main`. Start from current `origin/main`, verify every outgoing commit and file, and never include unrelated changes. Identify the active branch and distinguish pending work from what is on `main`. Sync the handoff back to the phase branch and resume there. If direct pushes are blocked, use a handoff-only PR.
 - Ask before adding dependencies or changing the stack. Leave Psalm's Chrome alone during browser checks.
 - Keep all secrets in ignored `backend/.env`; never stage or commit it.
 - Use Supabase shared Session pooler (port 5432) with asyncpg and TLS; avoid transaction pooling for this backend.
