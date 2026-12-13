@@ -10,7 +10,7 @@ from app.auth.crypto import TokenCipher
 from app.config import Settings, get_settings
 from app.db.models import User
 from app.db.session import get_db_session
-from app.github.client import GitHubClient
+from app.github.client import GitHubAPIError, GitHubClient, RateLimit
 from app.main import app
 from app.routers import auth
 
@@ -78,6 +78,13 @@ async def test_dashboard_session(monkeypatch: pytest.MonkeyPatch) -> None:
         languages = (await client.get("/api/me/languages")).json()
         assert languages["bytes"] == [{"language": "Python", "bytes": 36}]
         github.get_paginated.assert_awaited_once()
+        github.get.side_effect = GitHubAPIError(401, "Revoked", RateLimit(None, None))
+        cache.pop(next(key for key in cache if key.endswith(":summary")))
+        rejected = await client.get("/api/me/summary")
+        assert rejected.status_code == 401
+        assert rejected.json()["detail"]["code"] == "reauth_required"
+        assert user.needs_reauth
+        assert (await client.get("/api/me/repos")).status_code == 401
         assert (await client.post("/api/auth/logout")).status_code == 204
         assert not any(key.startswith("session:") for key in cache)
         assert (await client.get("/api/me/summary")).status_code == 401

@@ -9,10 +9,12 @@ from typing import Annotated, Any, NoReturn
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.crypto import TokenCipher
+from app.auth.renewal import access_token, reconnect
 from app.config import Settings, get_settings
 from app.db.models import User
+from app.db.session import get_db_session
 from app.github.client import GitHubAPIError, GitHubClient
 from app.routers.auth import get_current_user, redis_dependency
 from app.schemas.me import MeLanguages, MeRepo, MeSummary
@@ -27,30 +29,27 @@ LANGUAGES_TTL = 3600
 async def get_github_client(
     user: Annotated[User, Depends(get_current_user)],
     settings: Annotated[Settings, Depends(get_settings)],
+    db: Annotated[AsyncSession, Depends(get_db_session)],
 ) -> AsyncIterator[GitHubClient]:
-    """Decrypt the signed-in user's token and provide a request-scoped GitHub client."""
-    if user.needs_reauth:
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "reauth_required", "message": "Reconnect your GitHub account."},
-        )
-    if not user.access_token_enc:
-        raise HTTPException(status_code=401, detail="Authentication required")
-    if user.access_token_expires_at and user.access_token_expires_at <= datetime.now(timezone.utc):
-        raise HTTPException(
-            status_code=401,
-            detail={"code": "reauth_required", "message": "Reconnect your GitHub account."},
-        )
-    if not settings.token_encryption_key:
-        raise HTTPException(status_code=503, detail="Token encryption is not configured")
+    """Resolve credentials before serving even a cached dashboard response."""
     try:
-        token = TokenCipher(settings.token_encryption_key).decrypt(user.access_token_enc)
-    except ValueError as exc:
-        raise HTTPException(status_code=503, detail="Stored GitHub token cannot be decrypted") from exc
+        token = await access_token(user, db, settings)
+    except ValueError:
+        raise HTTPException(503, "Stored GitHub credentials are unavailable") from None
 
+    used = user.access_token_enc
     client = GitHubClient(token)
     try:
         yield client
+    except GitHubAPIError as exc:
+        if exc.status_code != 401:
+            raise
+        # A delayed 401 must not invalidate a newer login or rotation.
+        await db.refresh(user, with_for_update=True)
+        if user.access_token_enc == used:
+            user.needs_reauth = True
+        await db.commit()
+        raise reconnect() from None
     finally:
         await client.aclose()
 
@@ -97,7 +96,7 @@ async def _access(client: GitHubClient, github_id: int) -> str:
 
 def _raise_github_error(exc: Exception) -> NoReturn:
     if isinstance(exc, GitHubAPIError) and exc.status_code == 401:
-        raise HTTPException(401, {"code": "reauth_required", "message": "Reconnect GitHub."}) from exc
+        raise exc
     if isinstance(exc, GitHubAPIError) and exc.status_code == 429:
         raise HTTPException(
             status_code=429,

@@ -35,7 +35,9 @@ async def test_health_marks_database_unavailable_without_leaking_connection_deta
     monkeypatch.setattr(
         main,
         "get_settings",
-        lambda: Settings(env="test", database_url="postgresql+asyncpg://example.invalid/db"),
+        lambda: Settings(
+            env="test", redis_url=None, database_url="postgresql+asyncpg://example.invalid/db"
+        ),
     )
     monkeypatch.setattr(main, "check_database_connection", unavailable)
     async with httpx.AsyncClient(
