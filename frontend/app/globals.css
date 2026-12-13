@@ -12,5 +12,37 @@ a { color: inherit; }
 h1 { margin: 14px 0; font-size: clamp(36px, 7vw, 58px); line-height: 1.05; }
 .intro { max-width: 48ch; color: #526575; font-size: 18px; line-height: 1.6; }
 .button { display: inline-block; margin-top: 20px; padding: 12px 18px; border-radius: 8px; background: #172b3a; color: white; font-weight: 700; text-decoration: none; }
-.button:disabled { border: 0; cursor: not-allowed; opacity: .7; }
 .note { margin-top: 22px; color: #687985; font-size: 14px; line-height: 1.5; }
+.dashboard-shell { width: min(100%, 1120px); margin: 0 auto; padding: 48px 32px; }
+.dashboard-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-bottom: 28px; }
+.dashboard-header h1 { font-size: clamp(32px, 5vw, 48px); }
+.button-secondary { border: 0; cursor: pointer; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+.stat-card, .panel { border: 1px solid #dce3e8; border-radius: 14px; background: #fff; padding: 22px; }
+.stat-card { display: grid; gap: 8px; }
+.stat-card span, .stat-card small, .repo-list small { color: #687985; }
+.stat-card strong { font-size: 32px; }
+.stat-card small, .repo-list small { font-size: 13px; }
+.dashboard-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.panel h2 { margin: 0 0 16px; font-size: 20px; }
+.repo-list, .language-list { list-style: none; margin: 0; padding: 0; }
+.repo-list li, .language-list li { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 13px 0; border-top: 1px solid #e8edf0; }
+.repo-list li:first-child, .language-list li:first-child { border-top: 0; }
+.repo-list li > div { display: grid; gap: 5px; min-width: 0; }
+.repo-list small { overflow-wrap: anywhere; }
+.language-list li strong { white-space: nowrap; }
+.repository-panel { margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .dashboard-shell { padding: 28px 18px; }
+  .dashboard-header { align-items: flex-start; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-columns { grid-template-columns: 1fr; }
+}
+
+.access { background: #e1f1ef; padding: 16px; line-height: 1.6; }
+.access a { color: #096257; font-weight: bold; }
+.language-list li { display: grid; grid-template-columns: 1fr 2fr 4em; gap: 10px; }
+.language-list progress { width: 100%; accent-color: #087665; }
+.language-list strong { text-align: right; font-variant-numeric: tabular-nums; }
+.dashboard-header { flex-wrap: wrap; }
+.dashboard-shell { overflow-wrap: anywhere; }

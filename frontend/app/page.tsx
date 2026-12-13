@@ -8,12 +8,11 @@ export default function HomePage() {
           A clear dashboard for your repositories, languages, and development activity.
           Your GitHub data will be fetched and processed by the DevStats API.
         </p>
-        <button className="button" type="button" disabled>
+        <a className="button" href="/api/auth/login">
           Sign in with GitHub
-        </button>
+        </a>
         <p className="note">
-          Login is being wired up in a later Phase 1 step. DevStats never sends your GitHub token
-          to the browser.
+          DevStats fetches your data through its API. Your GitHub token stays on the server.
         </p>
       </section>
     </main>
