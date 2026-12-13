@@ -399,6 +399,7 @@ Build strictly in order. Each phase must be deployable and working before starti
 - Frontend: strict TypeScript, typed API wrappers in `lib/api.ts`, relative `/api/...` URLs only.
 - Tests never hit the live GitHub API; use saved JSON fixtures.
 - Small, focused commits with clear messages.
+- Push each phase after the MVP to its own branch, starting with `codex/phase-2`. Keep `main` stable by merging only after backend tests, the frontend production build, and live checks of new and existing flows pass.
 - Record non-obvious decisions in code comments or in this file.
 
 ---

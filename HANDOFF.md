@@ -25,6 +25,7 @@ Phase 1 is complete for the signed-in dashboard, including private repositories.
 
 ## Key decisions
 
+- Keep the working MVP on `main`. Develop and push each later phase on its own branch, starting with `codex/phase-2`. Merge into `main` only after the backend tests, frontend production build, and live checks for the phase and existing MVP flows pass.
 - Keep all secrets in ignored `backend/.env`; never stage or commit it.
 - Use Supabase shared Session pooler (port 5432) with asyncpg and TLS; avoid transaction pooling for this backend.
 - Use Upstash TCP `rediss://` with redis-py asyncio and explicit timeouts.
