@@ -3,6 +3,7 @@
 from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
+from secrets import compare_digest
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.crypto import TokenCipher
 from app.auth.github_oauth import GitHubOAuthError, authorization_url, exchange_code, fetch_user
-from app.auth.sessions import SessionStore
+from app.auth.sessions import OAUTH_STATE_TTL_SECONDS, SESSION_TTL_SECONDS, SessionStore
 from app.config import Settings, get_settings
 from app.db.models import User
 from app.db.session import get_db_session
@@ -45,14 +46,20 @@ async def login(
     if not settings.github_app_client_id:
         raise HTTPException(status_code=503, detail="GitHub App is not configured")
     state = await SessionStore(redis).create_oauth_state()
-    return RedirectResponse(
+    response = RedirectResponse(
         authorization_url(settings.github_app_client_id, state, settings.oauth_redirect_uri),
         status_code=302,
     )
+    response.set_cookie(
+        "dp_oauth", state, max_age=OAUTH_STATE_TTL_SECONDS, path="/api/auth",
+        secure=settings.env.lower() == "production", httponly=True, samesite="lax",
+    )
+    return response
 
 
 @router.get("/callback")
 async def callback(
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
     redis: Annotated[Redis, Depends(redis_dependency)],
     session: Annotated[AsyncSession, Depends(get_db_session)],
@@ -61,7 +68,14 @@ async def callback(
     error: str | None = None,
 ) -> RedirectResponse:
     """Validate OAuth state, exchange the code, save encrypted credentials, and sign in."""
-    if not state or not await SessionStore(redis).consume_oauth_state(state):
+    # Installation can return without a login attempt. Start a fresh browser-bound flow.
+    if not state and request.query_params.get("installation_id") and not error:
+        return RedirectResponse("/api/auth/login", status_code=302)
+    browser_state = request.cookies.get("dp_oauth", "")
+    if (
+        not state or not compare_digest(state.encode(), browser_state.encode())
+        or not await SessionStore(redis).consume_oauth_state(state)
+    ):
         raise HTTPException(status_code=400, detail="Invalid or expired OAuth state")
     if error or not code:
         raise HTTPException(status_code=400, detail="GitHub authorization was not completed")
@@ -108,12 +122,16 @@ async def callback(
     await session.commit()
     await session.refresh(user)
 
-    session_id = await SessionStore(redis).create_session(user.id)
+    store = SessionStore(redis)
+    if previous := request.cookies.get(SESSION_COOKIE):
+        await store.delete_session(previous)
+    session_id = await store.create_session(user.id)
     response = RedirectResponse(f"{settings.frontend_url.rstrip('/')}/dashboard", status_code=302)
+    response.delete_cookie("dp_oauth", path="/api/auth")
     response.set_cookie(
         SESSION_COOKIE,
         session_id,
-        max_age=7 * 24 * 60 * 60,
+        max_age=SESSION_TTL_SECONDS,
         httponly=True,
         secure=settings.env.lower() == "production",
         samesite="lax",
@@ -124,7 +142,6 @@ async def callback(
 
 @router.post("/logout", status_code=204)
 async def logout(
-    response: Response,
     request: Request,
     redis: Annotated[Redis, Depends(redis_dependency)],
 ) -> Response:
@@ -132,6 +149,7 @@ async def logout(
     session_id = request.cookies.get(SESSION_COOKIE)
     if session_id:
         await SessionStore(redis).delete_session(session_id)
+    response = Response(status_code=204)
     response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax")
     return response
 

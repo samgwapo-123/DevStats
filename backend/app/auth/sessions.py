@@ -27,7 +27,7 @@ class SessionStore:
 
     async def consume_oauth_state(self, state: str) -> bool:
         """Atomically verify and delete a state value so it cannot be replayed."""
-        return bool(await self._redis.eval("return redis.call('DEL', KEYS[1])", 1, f"oauth:state:{state}"))
+        return bool(await self._redis.delete(f"oauth:state:{state}"))
 
     async def create_session(self, user_id: int) -> str:
         """Create a random session identifier mapped to a database user id."""
