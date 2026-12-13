@@ -4,6 +4,19 @@ import pytest
 from app.github.client import GitHubAPIError, GitHubClient
 
 
+@pytest.mark.parametrize("kind,status", [("RATE_LIMITED", 429), ("FORBIDDEN", 502)])
+async def test_graphql_rejects_partial_data(kind: str, status: int) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST" and request.url.path == "/graphql"
+        assert request.headers["Authorization"] == "Bearer sample"
+        return httpx.Response(200, json={"data": {"viewer": None}, "errors": [{"type": kind}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+        with pytest.raises(GitHubAPIError) as error:
+            await GitHubClient("sample", http_client=http).graphql("{viewer{login}}")
+        assert error.value.status_code == status
+
+
 @pytest.mark.asyncio
 async def test_get_uses_etag_and_returns_cached_body_for_304() -> None:
     requests: list[httpx.Request] = []

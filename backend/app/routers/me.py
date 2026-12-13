@@ -16,14 +16,17 @@ from app.config import Settings, get_settings
 from app.db.models import User
 from app.db.session import get_db_session
 from app.github.client import GitHubAPIError, GitHubClient
+from app.github.graphql import CONTRIBUTIONS
 from app.routers.auth import get_current_user, redis_dependency
-from app.schemas.me import MeLanguages, MeRepo, MeSummary
-from app.services.aggregation import aggregate_languages, aggregate_summary
+from app.schemas.me import Dashboard, MeContributions, MeLanguages, MeRepo, MeSummary
+from app.services.aggregation import aggregate_contributions, aggregate_languages, aggregate_summary
 
 router = APIRouter(prefix="/api/me", tags=["account"])
 SUMMARY_TTL = 600
 REPOS_TTL = 600
 LANGUAGES_TTL = 3600
+CONTRIBUTIONS_TTL = 3600
+REFRESH_INTERVAL = 60
 
 
 async def get_github_client(
@@ -178,3 +181,50 @@ async def languages(
     result.update(fetched_at=datetime.now(timezone.utc).isoformat(), cached=False)
     await _cache_set(redis, key, result, LANGUAGES_TTL)
     return result
+
+
+@router.get("/contributions")
+async def contributions(
+    user: Annotated[User, Depends(get_current_user)],
+    client: Annotated[GitHubClient, Depends(get_github_client)],
+    redis: Annotated[Redis, Depends(redis_dependency)],
+) -> MeContributions:
+    key = _cache_key(user, "contrib")
+    cached = await _cache_get(redis, key)
+    if cached is not None:
+        return MeContributions.model_validate({**cached, "cached": True})
+    try:
+        data = await client.graphql(CONTRIBUTIONS)
+        result = MeContributions(
+            **aggregate_contributions(data["viewer"]["contributionsCollection"]),
+            fetched_at=datetime.now(timezone.utc),
+        )
+    except (GitHubAPIError, httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        _raise_github_error(exc)
+    await _cache_set(redis, key, result.model_dump(mode="json"), CONTRIBUTIONS_TTL)
+    return result
+
+
+@router.post("/refresh")
+async def refresh(
+    user: Annotated[User, Depends(get_current_user)],
+    client: Annotated[GitHubClient, Depends(get_github_client)],
+    redis: Annotated[Redis, Depends(redis_dependency)],
+) -> Dashboard:
+    """Limit refreshes per account across sessions and invalidate only this login's data."""
+    lock = f"me:{user.id}:refresh_lock"
+    if not await redis.set(lock, "1", nx=True, ex=REFRESH_INTERVAL):
+        raise HTTPException(
+            429,
+            {"code": "refresh_too_soon", "message": "Please wait before refreshing again."},
+            headers={"Retry-After": str(max(1, await redis.ttl(lock)))},
+        )
+    names = ("repos", "summary", "languages", "contrib")
+    await redis.delete(*(_cache_key(user, name) for name in names))
+    # Summary fills the shared repository cache before language requests begin.
+    return Dashboard.model_validate({
+        "summary": await summary(user, client, redis),
+        "repositories": await repositories(user, client, redis),
+        "languages": await languages(user, client, redis),
+        "contributions": await contributions(user, client, redis),
+    })

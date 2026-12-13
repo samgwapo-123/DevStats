@@ -1,0 +1,17 @@
+{
+  "viewer": {
+    "contributionsCollection": {
+      "restrictedContributionsCount": 1,
+      "contributionCalendar": {
+        "totalContributions": 6,
+        "weeks": [
+          {"contributionDays": [
+            {"date": "2025-12-31", "contributionCount": 2},
+            {"date": "2026-01-01", "contributionCount": 3},
+            {"date": "2026-01-02", "contributionCount": 1}
+          ]}
+        ]
+      }
+    }
+  }
+}

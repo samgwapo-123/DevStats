@@ -1,9 +1,9 @@
 """Response schemas for the authenticated user's dashboard."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, NonNegativeInt
 
 
 class RepoCounts(BaseModel):
@@ -73,3 +73,24 @@ class MeLanguages(BaseModel):
     repository_counts: dict[str, int]
     fetched_at: datetime
     cached: bool
+
+
+class ContributionDay(BaseModel):
+    day: date
+    count: NonNegativeInt
+
+
+class MeContributions(BaseModel):
+    total: NonNegativeInt
+    restricted: NonNegativeInt
+    days: list[ContributionDay]
+    monthly: dict[str, int]
+    fetched_at: datetime
+    cached: bool = False
+
+
+class Dashboard(BaseModel):
+    summary: MeSummary
+    repositories: list[MeRepo]
+    languages: MeLanguages
+    contributions: MeContributions
