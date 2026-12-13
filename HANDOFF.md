@@ -2,18 +2,15 @@
 
 ## Current goal
 
-Complete Phase 1. Part A foundations are in place. GitHub App credentials are now configured locally. Part C has its `users` migration applied and initial auth/session/current-user code in place; behavior verification is still needed. Do not start Phase 2.
+Finish live Phase 1 verification. The dashboard and authentication code are committed. Stay in Phase 1 until the owner completes GitHub authorization.
 
 ## What works
 
-- FastAPI starts with environment-based settings and serves `/api/health`.
-- `/api/health` checks PostgreSQL using async SQLAlchemy/asyncpg and Redis using redis-py. Supabase and Upstash both returned `ok` in the latest recorded check; the response did not include credentials.
-- Fernet token encryption/decryption helper is implemented.
-- GitHub REST client supports ETags, pagination, and rate-limit errors. Pure summary/language aggregation filters private repositories from public results.
-- Next.js App Router shell, dashboard placeholder, and `/api/*` rewrite are implemented. Production build succeeded on Next.js 16.5.1.
-- Backend test suite: 13 passed. Tests use fixtures and HTTP mocks rather than live GitHub calls.
-- `backend/.env` is ignored and untracked. `.env.example` contains variable names only. No credential-pattern matches were found in 8 local commits in the limited manual scan.
-- SQLAlchemy `User` model and async sessions, Alembic migration, GitHub OAuth helpers, Redis state/session primitives, login/callback/logout, and `/api/me` routes are implemented. The migration was applied to Supabase; auth behavior has not been verified.
+- Alembic applied the users table and row security through revision `20261213_02` on Supabase.
+- The GitHub App credentials and Fernet key load from ignored `backend/.env`.
+- All 14 backend tests passed. The mocked dashboard flow covers browser-bound state, encrypted credentials, session cookies, account data, repository cache reuse, language aggregation and logout.
+- The Next.js production build passed with TypeScript. The dashboard uses relative API requests and offers GitHub repository selection when access is partial or missing.
+- Local checks through Next.js returned 200 for both pages, 401 for signed-out `/api/me`, and 302 to GitHub with an OAuth cookie for `/api/auth/login`. The check stopped before consent.
 
 ## What's broken or unknown
 
@@ -32,6 +29,6 @@ Complete Phase 1. Part A foundations are in place. GitHub App credentials are no
 
 ## Next 3 tasks
 
-1. Verify GitHub login/callback, token encryption, Redis session handling, logout, and `/api/me` with mock-backed checks and a local flow.
-2. Implement `/api/me/summary`, `/api/me/repos`, and `/api/me/languages` with privacy-safe aggregation and API schemas.
-3. Connect the dashboard shell to the completed `/api/me/*` endpoints and verify the Phase 1 flow.
+1. Sign in through http://localhost:3000 and confirm GitHub returns to /dashboard with the expected account.
+2. Check the repository selection, public and private counts, language chart and sign-out with real data.
+3. Resolve any discrepancies and record the live results before moving to Phase 2.

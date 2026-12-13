@@ -434,13 +434,8 @@ Rules:
 
 ## 15. Current status
 
-- Phase: 1 - Foundations + login + own stats
-- Done: Part A foundations; SQLAlchemy User model and async sessions; Alembic users migration applied to Supabase; GitHub OAuth helpers and login/callback/logout routes; Redis state/session primitives; /api/me route.
-- In progress: Behavior verification of the OAuth/session flow.
-- Next step: Verify login/callback, token encryption, Redis sessions, logout, and /api/me; then implement /api/me/summary, /api/me/repos, and /api/me/languages.
-- Known issues / decisions:
-  - Login-first via GitHub App (read-only), plus public /u/{username} page
-  - Hosted Supabase Postgres + Upstash Redis; no Docker
-  - backend/.env contains local secrets and is ignored by Git; .env.example has names only
-  - GITHUB_PUBLIC_TOKEN is not configured; Phase 1 public endpoints are not started
-  - Auth behavior is not verified end to end
+- Phase 1 implementation is in place through the signed-in dashboard. Live acceptance remains open.
+- Supabase migrations through `20261213_02` applied. The backend uses Redis for browser-bound OAuth state, sessions and account caches scoped to the latest login.
+- 14 backend tests passed including mocked authentication and analytics. Next.js production build passed with TypeScript.
+- Next, complete GitHub consent on localhost, confirm repository access and verify logout. See `HANDOFF.md` for the remaining checks.
+- Automatic token refresh belongs to Phase 2. The public token is only needed for Phase 3.
