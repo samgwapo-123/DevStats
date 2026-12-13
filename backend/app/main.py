@@ -5,8 +5,11 @@ from fastapi import FastAPI
 from app.cache import check_redis_connection
 from app.config import get_settings
 from app.db.health import check_database_connection
+from app.routers.auth import me_router, router as auth_router
 
 app = FastAPI(title="DevStats API", version="0.1.0")
+app.include_router(auth_router)
+app.include_router(me_router)
 
 
 @app.get("/api/health", tags=["system"])

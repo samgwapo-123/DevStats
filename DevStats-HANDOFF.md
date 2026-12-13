@@ -434,12 +434,13 @@ Rules:
 
 ## 15. Current status
 
-- Phase: 1 — Foundations + login + own stats
-- Done: Part A foundations (FastAPI config and health endpoint, Fernet token helper, GitHub REST client, pure summary/language aggregation, JSON fixture tests, and Next.js shell with `/api` rewrites); Supabase and Upstash connected and `/api/health` confirms both connections
-- In progress: Part B — GitHub App credentials
-- Next step: Create the GitHub App, add its client ID and secret to the ignored backend `.env`, and verify the GitHub integration configuration
+- Phase: 1 - Foundations + login + own stats
+- Done: Part A foundations; SQLAlchemy User model and async sessions; Alembic users migration applied to Supabase; GitHub OAuth helpers and login/callback/logout routes; Redis state/session primitives; /api/me route.
+- In progress: Behavior verification of the OAuth/session flow.
+- Next step: Verify login/callback, token encryption, Redis sessions, logout, and /api/me; then implement /api/me/summary, /api/me/repos, and /api/me/languages.
 - Known issues / decisions:
-  - Login-first via GitHub App (read-only), plus public `/u/{username}` page
+  - Login-first via GitHub App (read-only), plus public /u/{username} page
   - Hosted Supabase Postgres + Upstash Redis; no Docker
-  - `backend/.env` contains local secrets and is ignored by Git; `.env.example` has names only
-  - GitHub App credentials are not configured yet; Redis health is verified
+  - backend/.env contains local secrets and is ignored by Git; .env.example has names only
+  - GITHUB_PUBLIC_TOKEN is not configured; Phase 1 public endpoints are not started
+  - Auth behavior is not verified end to end
