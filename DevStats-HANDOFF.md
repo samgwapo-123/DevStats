@@ -440,4 +440,4 @@ Rules:
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
 - After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
 - On `phase-2` only, token renewal, contributions, activity charts and rate-limited refresh are implemented. 22 backend tests and the production build passed. Live checks confirmed calendar data, cache reuse and cooldown. Rotation was mocked. GitHub's total can differ from daily sums, so the UI labels both.
-- Next, review the signed-in UI. Keep feature changes off main until Psalm approves the merge.
+- Psalm requested the Phase 2 push to main, then interrupted the turn during pre-merge checks. The features remain on `phase-2`. See `HANDOFF.md` for the remaining UI checks and merge steps.

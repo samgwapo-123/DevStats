@@ -2,23 +2,21 @@
 
 ## Current goal
 
-Review Phase 2 on `phase-2`. Token renewal (`df2ce74`), contributions and refresh API (`d728aa7`), and dashboard charts and controls (`e12a81f`) are implemented there. Only documentation has been published to `main` since Phase 1. Wait for Psalm's approval before merging features.
+Resume on `phase-2`. Psalm requested “push it to main” after reviewing the summary, then interrupted the turn during pre-merge checks. No feature merge or push to `main` occurred. Before this handoff, GitHub showed `main` at `44fc189` and `phase-2` at `517870a`. This handoff updates documentation only.
 
 ## What works
 
 - On 2026-12-13, live sign-in succeeded through Next.js and FastAPI. Supabase and Upstash health checks passed. Alembic applied the users table and row security through `20261213_02`.
 - The GitHub App has read-only Metadata and Contents access to all repositories. After installation and a fresh login, repository IDs, visibility, totals and language bytes matched GitHub for public and private repositories. No additional service setup is needed for Phase 2.
 - Phase 1 passed 14 tests. On `phase-2`, 22 backend tests and the Next.js production build passed. The tests use mocked GitHub responses. Live checks confirmed signed-out API requests returned 401 and a separate browser showed the sign-in prompt.
-- The dashboard already loads summary, repositories and languages through `frontend/lib/api.ts`. It displays an update timestamp and basic activity counts. Extend those components. Existing Redis keys include the last login time (`me:{user_id}:{last_login_at}:{name}`).
+- Phase 2 includes token renewal (`df2ce74`), authenticated contributions and refresh API (`d728aa7`), and dashboard charts and refresh controls (`e12a81f`). These features are on `phase-2` only.
 - To resume locally, check ports 8000 and 3000 first. If stopped, run `..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --no-access-log` from `backend` and `npm run dev` from `frontend` in separate PowerShell terminals. Open `http://localhost:3000`.
-
 - Live Phase 2 handler checks confirmed a 365-day calendar, Redis cache reuse, matching repository counts and a 429 response to an immediate repeat refresh. Signed-out requests to both new routes returned 401. GraphQL errors and cross-year aggregation have mock coverage.
 
 ## What's broken or unknown
 
 - GitHub's reported total differed from the sum of the returned daily entries. Both charts use the daily entries. The UI separately labels the reported total when different. The reason for the discrepancy is unknown.
 - The signed-in Phase 2 UI still needs a browser review. The live data check used backend handlers.
-
 - On `phase-2`, the live GitHub identity and both service health checks passed. The token was still valid. Rotation, a competing refresh, rejection and retryable failures were checked with mocks only. Verify real renewal when due.
 - Authenticated logout passed with mocks. An earlier session was invalidated directly in Redis. Psalm signed in again after installation. The original browser's sign-out button remains unverified. Check current session state when resuming.
 - The public token is only needed in Phase 3. Rotate previously shared credentials before deployment. The earlier manual scan was limited and Gitleaks was unavailable.
@@ -37,6 +35,6 @@ Review Phase 2 on `phase-2`. Token renewal (`df2ce74`), contributions and refres
 
 ## Next 3 tasks
 
-1. Check the signed-in calendar, monthly bars, activity counts and refresh countdown on desktop and mobile. Verify logout and reconnect.
-2. Address any review findings, repeat checks and share the phase comparison. Merge only on explicit approval.
-3. After the approved merge, branch `phase-3` from updated main and prepare the separate public-only GitHub integration.
+1. Fetch both branches and check whether GitHub has already merged the three feature commits. Review any changes since `517870a` before resuming the interrupted push.
+2. Check the signed-in charts, refresh countdown, logout and reconnect outside Chrome. Record remaining gaps. If the approved changes are still pending, resume the Phase 2 merge and verify the remote result.
+3. Once Phase 2 is on `main`, create `phase-3` from updated main for the separate public-only GitHub integration.
