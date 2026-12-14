@@ -8,6 +8,7 @@ from secrets import compare_digest
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +34,8 @@ def get_redis(settings: Annotated[Settings, Depends(get_settings)]) -> Redis:
 async def redis_dependency(client: Annotated[Redis, Depends(get_redis)]) -> AsyncIterator[Redis]:
     try:
         yield client
+    except RedisError:
+        raise HTTPException(status_code=503, detail="Session storage is unavailable") from None
     finally:
         await client.aclose()
 

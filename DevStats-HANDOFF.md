@@ -1,7 +1,7 @@
 # DevStats — Project Handoff
 
 > Read this file first. It explains what DevStats is, how it is built, and the order to build it in.
-> Status: **Phase 3 implemented on `phase-3`, awaiting live checks.** See the "Current status" section (bottom) for the latest state.
+> Status: **Phase 4 implemented on `phase-4`, awaiting owner rollout.** See the "Current status" section (bottom) for the latest state.
 
 ---
 
@@ -19,7 +19,7 @@ Dashboard content:
 - repository stats (stars, forks, most popular, recently active)
 - language distribution
 - contribution calendar and monthly trend
-- later: history charts, profile comparison, PDF report
+- history charts, profile comparison and a print-ready PDF report
 
 **Purpose:** portfolio and learning project. It should demonstrate OAuth (via a GitHub App), secure token handling, external API integration, rate limits, caching, async HTTP, data aggregation, database design, and full-stack architecture. A clear README explaining design decisions matters as much as features.
 
@@ -262,7 +262,7 @@ All paths are under `/api` and reached through the Next.js rewrite.
 | GET | `/api/public/{username}/contributions` | — | 3 | Public contribution calendar |
 | GET | `/api/compare?a={u1}&b={u2}` | — | 3 | Side-by-side public summaries |
 | GET | `/api/me/snapshots` | session | 4 | Own history series |
-| GET | `/api/me/report.pdf` | session | 4 | Own PDF report |
+| POST | `/api/me/snapshots` | session | 4 | Capture today once per UTC day |
 | DELETE | `/api/me/account` | session | 4 | Delete user, tokens, snapshots |
 
 Error format:
@@ -314,27 +314,30 @@ CREATE TABLE users (
 CREATE TABLE snapshots (
   id                    SERIAL PRIMARY KEY,
   user_id               INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  taken_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+  day                   DATE NOT NULL,
+  taken_at              TIMESTAMPTZ NOT NULL,
   followers             INT NOT NULL,
   public_repos          INT NOT NULL,
   private_repos         INT NOT NULL,
   total_stars           INT NOT NULL,
   total_forks           INT NOT NULL,
-  contributions_year    INT,
-  private_contributions INT,
-  languages             JSONB NOT NULL   -- {"Python": 120034, "TypeScript": 88000}
+  contributions_year    INT NOT NULL,
+  private_contributions INT NOT NULL,
+  languages             JSONB NOT NULL,
+  CONSTRAINT uq_snapshots_user_day UNIQUE (user_id, day)
 );
 
-CREATE INDEX idx_snapshots_user_time ON snapshots (user_id, taken_at DESC);
+ALTER TABLE public.snapshots ENABLE ROW LEVEL SECURITY;
 ```
 
 - `github_id` is the stable identity (logins can be renamed); update `login` on every sign-in.
 - Snapshots are **private** to the user (shown on `/dashboard` only).
-- History starts the day the user first signs in; GitHub does not provide past star counts.
+- History begins with the first successful dashboard or daily capture. The API returns up to 365 observations in chronological order.
 - Manage schema with Alembic migrations.
 
 ### Snapshot job (phase 4)
-Runs daily (APScheduler inside FastAPI, or an external cron calling a protected endpoint). For each user with `needs_reauth = false`: refresh the token if needed, fetch data, aggregate, insert a snapshot, update `last_snapshot_at`. Process users one at a time with small delays; never crash the whole job because one user fails.
+The owner schedules `python -m app.jobs.snapshots` from `backend` once daily. The worker uses the same token renewal and cache logic as the dashboard. Each user has a separate database session. The process reports failures after attempting all eligible accounts. See [deployment instructions](docs/deployment.md).
+
 
 ---
 
@@ -368,12 +371,12 @@ Build strictly in order. Each phase must be deployable and working before starti
 - [x] Tests that public responses never include private data
 
 ### Phase 4 — History, export, deploy
-- [ ] `snapshots` migration + daily snapshot job
-- [ ] History charts (stars, followers, contributions over time)
-- [ ] PDF export: print-styled report page captured with Playwright
-- [ ] Account deletion endpoint
+- [x] `snapshots` migration + daily snapshot command (owner applies and schedules)
+- [x] History charts (stars, followers, contributions over time)
+- [x] PDF export via the dashboard's Print / Save as PDF action. Psalm selected browser printing without a server PDF dependency.
+- [x] Account deletion endpoint
 - [ ] Deploy (Vercel + Render/Fly), update GitHub App URLs to production
-- [ ] Public README: screenshots, architecture diagram, auth and caching explanation
+- [x] Public README: screenshots, architecture diagram, auth and caching explanation
 
 ### Stretch ideas (only after phase 4)
 - Repo health check: flags missing README, license, tests, CI, and stale repos
@@ -426,5 +429,6 @@ Psalm handles external integrations, credentials, migrations against hosted serv
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
 - After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
 - GitHub merged Phase 2 in PR #2 at `2b114c8`. Live checks previously covered calendar data, cache reuse and refresh cooldown. Token rotation was mocked.
-- Phase 3 is on `phase-3` only. Public API routes and comparison use a separate server token and public cache. Mixed contribution calendars are withheld. See `HANDOFF.md` for the verification plan.
-- On 2026-12-14, 25 backend tests, the production build and mocked Edge checks passed. Psalm handles live integration. Phase 4 remains pending.
+- Phase 3 live public checks passed and PR #3 merged at `4f5eb90`. The public token and authenticated GitHub App remain separate.
+- Phase 4 is committed on `phase-4` only. 29 tests and the Next.js build passed. Offline migration SQL and a sample A4 printout were reviewed. The browser checks used fixtures.
+- Psalm handles hosted migration, scheduling, integration settings, deployment and live acceptance checks. See `HANDOFF.md` and `docs/deployment.md`. Phase 4 is the final planned phase.

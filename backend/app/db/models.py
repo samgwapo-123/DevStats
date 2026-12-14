@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Integer, String, UniqueConstraint, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -35,3 +36,23 @@ class User(Base):
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_snapshot_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Snapshot(Base):
+    """One private observation per account and UTC date."""
+
+    __tablename__ = "snapshots"
+    __table_args__ = (UniqueConstraint("user_id", "day", name="uq_snapshots_user_day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    day: Mapped[date]
+    taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    followers: Mapped[int]
+    public_repos: Mapped[int]
+    private_repos: Mapped[int]
+    total_stars: Mapped[int]
+    total_forks: Mapped[int]
+    contributions_year: Mapped[int]
+    private_contributions: Mapped[int]
+    languages: Mapped[dict[str, int]] = mapped_column(JSONB)

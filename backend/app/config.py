@@ -2,7 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -27,6 +29,13 @@ class Settings(BaseSettings):
     database_url: str | None = None
     redis_url: str | None = None
     token_encryption_key: str | None = None
+
+    @field_validator("redis_url")
+    @classmethod
+    def secure_upstash(cls, url: str | None) -> str | None:
+        if url and url.startswith("redis://") and (urlsplit(url).hostname or "").endswith(".upstash.io"):
+            return "rediss:" + url[6:]
+        return url
 
 
 @lru_cache

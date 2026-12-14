@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { loadDashboard, refreshDashboard, signOut, type DashboardData } from "@/lib/api";
 import Highlights from "../Highlights";
 import Activity from "./Activity";
+import History from "./History";
+import Account from "./Account";
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -91,7 +93,7 @@ export default function DashboardPage() {
 
   const { summary, repositories, languages } = data;
   return (
-    <main className="dashboard-shell">
+    <main className="dashboard-shell personal">
       <header className="dashboard-header">
         <div>
           <p className="eyebrow">DevStats · Your dashboard</p>
@@ -100,6 +102,7 @@ export default function DashboardPage() {
         </div>
         <div className="dashboard-actions">
           <a href={`/u/${summary.login}`}>Share my profile</a>
+          <button type="button" className="sign-out" onClick={() => window.print()}>Print / Save as PDF</button>
           <button className="button button-secondary" type="button" onClick={refresh}
             disabled={refreshing || remaining > 0}>
             {refreshing ? "Refreshing…" : remaining ? "Refresh in " + remaining + "s" : "Refresh"}
@@ -108,6 +111,7 @@ export default function DashboardPage() {
         </div>
       </header>
 
+      <p className="report-note">Private report · Totals may include private activity.</p>
       <p className="updated" role="status">
         Last updated {new Date(summary.fetched_at).toLocaleString()}
         {summary.cached ? " · cached" : ""}
@@ -132,6 +136,7 @@ export default function DashboardPage() {
         <article className="stat-card"><span>Recent activity</span><strong>{summary.activity.active + summary.activity.recent}</strong><small>{summary.activity.active} active · {summary.activity.recent} recent</small></article>
       </section>
 
+      <History capture={Boolean(data.contributions)} />
       <Activity data={data} key={summary.fetched_at} />
       <Highlights summary={summary} languages={languages} />
 
@@ -139,6 +144,7 @@ export default function DashboardPage() {
         <h2>Repositories</h2>
         <ul className="repo-list">{repositories.map((repo) => <li key={repo.id}><div><a href={repo.html_url} target="_blank" rel="noreferrer"><strong>{repo.full_name}</strong></a><small>{repo.private ? "Private" : "Public"} · {repo.language || "No primary language"}{repo.description ? ` · ${repo.description}` : ""}</small></div><span>★ {repo.stargazers_count}</span></li>)}</ul>
       </section>
+      <Account login={summary.login} />
     </main>
   );
 }
