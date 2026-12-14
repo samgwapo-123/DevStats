@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { loadDashboard, refreshDashboard, signOut, type DashboardData } from "@/lib/api";
+import Highlights from "../Highlights";
 import Activity from "./Activity";
 
 export default function DashboardPage() {
@@ -89,7 +90,6 @@ export default function DashboardPage() {
   }
 
   const { summary, repositories, languages } = data;
-  const total = languages.bytes.reduce((sum, item) => sum + item.bytes, 0);
   return (
     <main className="dashboard-shell">
       <header className="dashboard-header">
@@ -99,6 +99,7 @@ export default function DashboardPage() {
           <p className="intro">{summary.followers} followers · <a href={`https://github.com/${summary.login}`} target="_blank" rel="noreferrer">@{summary.login}</a></p>
         </div>
         <div className="dashboard-actions">
+          <a href={`/u/${summary.login}`}>Share my profile</a>
           <button className="button button-secondary" type="button" onClick={refresh}
             disabled={refreshing || remaining > 0}>
             {refreshing ? "Refreshing…" : remaining ? "Refresh in " + remaining + "s" : "Refresh"}
@@ -132,26 +133,7 @@ export default function DashboardPage() {
       </section>
 
       <Activity data={data} key={summary.fetched_at} />
-      <div className="dashboard-columns">
-        <section className="panel">
-          <h2>Top repositories</h2>
-          {summary.top_repos.length ? <ul className="repo-list">{summary.top_repos.map((repo) => <li key={repo.name}><div><strong>{repo.name}</strong><small>{repo.visibility} · {repo.language || "No primary language"}</small></div><span>★ {repo.stars}</span></li>)}</ul> : <p className="note">No repositories to show yet.</p>}
-        </section>
-        <section className="panel">
-          <h2>Languages</h2>
-          {total ? (
-            <ul className="language-list">
-              {languages.bytes.map(({ language, bytes }) => (
-                <li key={language}>
-                  <span>{language}</span>
-                  <progress aria-label={language} value={bytes} max={total} />
-                  <strong>{(100 * bytes / total).toFixed(1)}%</strong>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="note">No language data is available yet.</p>}
-        </section>
-      </div>
+      <Highlights summary={summary} languages={languages} />
 
       <section className="panel repository-panel">
         <h2>Repositories</h2>

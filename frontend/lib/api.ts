@@ -21,7 +21,7 @@ type Repository = {
   stargazers_count: number;
 };
 
-type Languages = { bytes: Array<{ language: string; bytes: number }> };
+export type Languages = { bytes: Array<{ language: string; bytes: number }> };
 export type Contributions = {
   total: number;
   restricted: number;
@@ -36,6 +36,36 @@ export type DashboardData = {
   languages: Languages;
   contributions: Contributions | null;
 };
+
+export type PublicSummary = Omit<Summary, "private_access" | "repos"> & {
+  repos: { public: number; non_fork: number };
+  account_created: string | null;
+};
+export type PublicCalendar = Omit<Contributions, "restricted">;
+export type Comparison = { a: PublicSummary; b: PublicSummary };
+
+async function publicGet<T>(path: string, signal: AbortSignal) {
+  const response = await fetch("/api/" + path, { credentials: "omit", signal });
+  if (response.status === 422) throw new Error("Enter a valid GitHub username.");
+  return readResponse<T>(response);
+}
+
+export function loadComparison(a: string, b: string, signal: AbortSignal) {
+  return publicGet<Comparison>("compare?" + new URLSearchParams({ a, b }), signal);
+}
+
+export function loadProfile(login: string, signal: AbortSignal) {
+  const base = "public/" + encodeURIComponent(login) + "/";
+  return publicGet<PublicSummary>(base + "summary", signal);
+}
+
+export function loadCharts(login: string, signal: AbortSignal) {
+  const base = "public/" + encodeURIComponent(login) + "/";
+  return Promise.all([
+    publicGet<Languages>(base + "languages", signal).catch(() => null),
+    publicGet<PublicCalendar>(base + "contributions", signal).catch(() => null),
+  ]);
+}
 
 async function readResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
