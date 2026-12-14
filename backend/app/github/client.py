@@ -77,10 +77,15 @@ class GitHubClient:
             reset_at=int(reset_at) if reset_at and reset_at.isdigit() else None,
         )
 
-    async def graphql(self, query: str) -> dict[str, Any]:
+    async def graphql(
+        self, query: str, *, variables: dict[str, str] | None = None
+    ) -> dict[str, Any]:
         """Reject partial responses so incomplete calendars never enter the cache."""
         url = urljoin(self._base_url, "graphql")
-        response = await self._http.post(url, headers=self._headers(url), json={"query": query})
+        body: dict[str, Any] = {"query": query}
+        if variables is not None:
+            body["variables"] = variables
+        response = await self._http.post(url, headers=self._headers(url), json=body)
         self._update_rate_limit(response)
         if response.is_error:
             status = response.status_code

@@ -1,7 +1,7 @@
 # DevStats — Project Handoff
 
 > Read this file first. It explains what DevStats is, how it is built, and the order to build it in.
-> Status: **Phase 1 in progress.** See the "Current status" section (bottom) for the latest state.
+> Status: **Phase 3 implemented on `phase-3`, awaiting live checks.** See the "Current status" section (bottom) for the latest state.
 
 ---
 
@@ -354,18 +354,18 @@ Build strictly in order. Each phase must be deployable and working before starti
 - [x] Next.js: rewrites, landing page with Sign in button, `/dashboard` with profile card, totals, top repos, language chart
 - [x] UI states: loading, logged out, reauth required, "install app to include private repos"
 
-### Phase 2 — Activity + freshness (implemented on phase-2, pending review)
+### Phase 2 — Activity + freshness (merged in PR #2)
 - [x] Token refresh logic + `needs_reauth` handling
 - [x] GraphQL client + `/api/me/contributions`
 - [x] Contribution heatmap, monthly trend chart, activity breakdown
 - [x] Refresh button + `/api/me/refresh` with 60s lock; show "Last updated" time
 
 ### Phase 3 — Public profiles + compare
-- [ ] `GITHUB_PUBLIC_TOKEN` client, `/api/public/*` routes reusing `services/`
-- [ ] `/u/[username]` page (public data only) + username search on landing page
-- [ ] "Share my profile" link on dashboard
-- [ ] `/api/compare` + compare page
-- [ ] Tests that public responses never include private data
+- [x] `GITHUB_PUBLIC_TOKEN` client, `/api/public/*` routes reusing `services/`
+- [x] `/u/[username]` page (public data only) + username search on landing page
+- [x] "Share my profile" link on dashboard
+- [x] `/api/compare` + compare page
+- [x] Tests that public responses never include private data
 
 ### Phase 4 — History, export, deploy
 - [ ] `snapshots` migration + daily snapshot job
@@ -400,28 +400,14 @@ Build strictly in order. Each phase must be deployable and working before starti
 - Tests never hit the live GitHub API; use saved JSON fixtures.
 - Small, focused commits with clear messages.
 - Use Conventional Commits and push each phase to a plain branch name such as `phase-2` or `phase-3`. Run backend tests, the frontend production build and live checks of new and existing flows. Share a commit summary and results with Psalm. Wait for his explicit instruction after review before merging or pushing phase work to `main`.
-- Publish project handoffs directly to `main` after checking that every outgoing commit touches only `HANDOFF.md` or `DevStats-HANDOFF.md`. Label unmerged work by branch. Sync the handoff back to the active phase branch. Use a handoff-only PR if branch protection requires it.
+- Keep handoffs on the active phase branch alongside the implementation unless Psalm directs otherwise.
 - Record non-obvious decisions in code comments or in this file.
 
 ---
 
 ## Division of work
 
-**The agent does ALL coding and file edits**, including writing values into `.env`, wiring up the integrations, migrations, configs, tests, and fixes. The owner (Psalm) writes no code.
-
-**The owner only does the website parts:** creating accounts and projects on Supabase, Upstash, and GitHub, and copying the keys they show. The agent must GUIDE him through each of these.
-
-When a task needs an external account or key, the agent must stop and give a short guide:
-1. What the service is and why DevStats needs it (2-3 sentences).
-2. Exact steps: which site, where to click, what settings to choose, which values to copy.
-3. What to give the agent (e.g. "paste the connection string here") and which `.env` variable it goes into.
-4. After the agent adds it, the agent runs a check itself (e.g. `/api/health`) and reports whether it works.
-
-Rules:
-- Wait for the owner to confirm before moving on to anything that depends on the key.
-- `.env` must stay in `.gitignore`. Maintain `.env.example` with names only, no values.
-- Keep working on code that does NOT depend on the pending setup, so the owner is never blocked.
-- If setup fails, help troubleshoot from the owner's error messages.
+Psalm handles external integrations, credentials, migrations against hosted services and live service configuration. The agent handles code, example configuration, tests and documentation. Use local fixtures while setup is pending. Never request secrets in chat. Keep `backend/.env` ignored and `.env.example` free of values.
 
 ## 14. Notes for the AI assistant
 
@@ -439,5 +425,6 @@ Rules:
 - Phase 1 completed on 2026-12-13 for the signed-in account's public and private repositories. Supabase and Upstash are healthy. The previous build passed with 14 backend tests.
 - Live OAuth, token encryption and repository totals were checked. The owner session was ended server-side and the signed-out prompt was confirmed separately.
 - After installation and a new login, the dashboard matched GitHub for repository IDs, visibility, totals and language bytes. The original browser's logout button was not exercised.
-- On `phase-2` only, token renewal, contributions, activity charts and rate-limited refresh are implemented. 22 backend tests and the production build passed. Live checks confirmed calendar data, cache reuse and cooldown. Rotation was mocked. GitHub's total can differ from daily sums, so the UI labels both.
-- Psalm requested the Phase 2 push to main, then interrupted the turn during pre-merge checks. The features remain on `phase-2`. See `HANDOFF.md` for the remaining UI checks and merge steps.
+- GitHub merged Phase 2 in PR #2 at `2b114c8`. Live checks previously covered calendar data, cache reuse and refresh cooldown. Token rotation was mocked.
+- Phase 3 is on `phase-3` only. Public API routes and comparison use a separate server token and public cache. Mixed contribution calendars are withheld. See `HANDOFF.md` for the verification plan.
+- On 2026-12-14, 25 backend tests, the production build and mocked Edge checks passed. Psalm handles live integration. Phase 4 remains pending.

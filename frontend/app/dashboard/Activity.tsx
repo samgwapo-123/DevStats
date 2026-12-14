@@ -1,10 +1,15 @@
 import { Fragment, useState } from "react";
-import type { DashboardData } from "@/lib/api";
+import type { Contributions, PublicCalendar, PublicSummary } from "@/lib/api";
 
 const monthName = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
 const colors = ["#e7eeef", "#b7e4d6", "#69c6ab", "#218972", "#084e47"];
 
-export default function Activity({ data }: { data: DashboardData }) {
+type ActivityData = {
+  summary: Pick<PublicSummary, "activity">;
+  contributions: PublicCalendar | Contributions | null;
+};
+
+export default function Activity({ data }: { data: ActivityData }) {
   const [detail, setDetail] = useState("");
   const calendar = data.contributions;
   const { active, recent, stale } = data.summary.activity;
@@ -64,7 +69,10 @@ export default function Activity({ data }: { data: DashboardData }) {
               ))}
             </div>
           </div>
-          <small>GitHub reports {calendar.restricted} restricted contributions. First and last months may be partial.</small>
+          <small>
+            {"restricted" in calendar && <>GitHub reports {calendar.restricted} restricted contributions. </>}
+            First and last months may be partial.
+          </small>
         </>
       ) : <p role="status">Contribution data is unavailable. Try refreshing later.</p>}
       <h3>Repository activity</h3>
