@@ -2,29 +2,28 @@
 
 ## Current goal
 
-Review Phase 3 on `phase-3`. GitHub merged Phase 2 in PR #2 at `2b114c8`. The one-commit gap between `origin/phase-2` and `origin/main` is the merge itself. Their trees matched on 2026-12-14. Phase 3 started from that merge.
+Finish owner rollout of Phase 4, the final planned phase. GitHub merged Phase 3 in PR #3 at `4f5eb90`. The `phase-4` branch starts there. Phase 4 has not been deployed or merged.
 
 ## What works
 
-- Earlier live checks covered GitHub App sign-in, Supabase and Upstash health, repository visibility, calendar data, cache reuse and the refresh cooldown. The database was migrated through `20261213_02`.
-- `f984082` adds public summaries, languages, contributions and comparison. `cd1612b` adds search, public profiles, a dashboard share link and comparison.
-- 25 backend tests and the Next.js production build passed. Isolated Edge checks with mocked responses passed for mobile search, calendar, comparison, dashboard refresh countdown, sharing, logout redirect and reconnect prompt.
-- Local startup uses `..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --no-access-log` from backend and `npm run dev` from frontend. Check ports 8000 and 3000 first.
+- Phase 3 passed live public profile, Redis cache, comparison, calendar, language and repository checks before merge.
+- `1b07db4` adds private snapshot routes, a daily worker, migration `20261214_03` and confirmed DevStats account deletion. `4c290c2` adds history charts and a table, print styles and account controls.
+- 29 backend tests and the production build passed. Offline SQL included the unique daily constraint, cascade deletion and row-level security. Isolated Edge checks with fixtures covered mobile and desktop layouts, history, cancellation, incorrect confirmation, simulated deletion, refresh cooldown, sign-out and reconnect. A sample report rendered on one A4 page without repository names or account controls.
 
 ## What's broken or unknown
 
-- Phase 3 has no live verification. The public routes need a public-read-only GitHub token and existing Redis configuration. No external settings, secrets or databases were changed this session.
-- Calendars with restricted activity are withheld because an annual count cannot be safely subtracted from individual days. Public totals use daily sums. GitHub's reported total can differ.
-- Real token renewal, authenticated logout and reconnect still need live confirmation. Rotate previously shared credentials before deployment.
+- No hosted migration or scheduled run was performed. History requires the new table. Live account deletion, multi-device behavior, token rotation and production callbacks need staging verification. No real account was removed.
+- Before deployment, rotate previously shared secrets and preserve the existing encryption key unless stored tokens are re-encrypted. Review provider logs for sensitive values.
+- Local Next.js generated files `frontend/next-env.d.ts` and `frontend/AGENTS.md` predate Phase 4 and were left outside its commits.
 
 ## Key decisions
 
-- Psalm owns all service integrations and credential setup. Keep secrets in ignored `backend/.env`. Never ask for credentials in chat.
-- Public requests omit browser credentials, use only `GITHUB_PUBLIC_TOKEN` and cache validated results under lowercase `pub:` keys. Only explicitly public repositories qualify.
-- Commit work and handoffs on the phase branch. Leave main unchanged until Psalm approves. Ask before adding dependencies. Leave Chrome alone.
+- The dashboard and the daily command share one capture per user per UTC day. No backfill. Refresh updates current stats independently of the daily record.
+- Psalm chose browser Print / Save as PDF without new dependencies. Reports contain private totals. Public sharing uses the separate profile page.
+- Psalm handles credentials, GitHub App settings, Redis, Supabase, scheduled jobs and deployment. Keep secrets in ignored `backend/.env`. Keep work on the phase branch until explicitly approved. Leave Chrome alone.
 
 ## Next 3 tasks
 
-1. Psalm configures a public-only token in `backend/.env` and verifies the existing service connections.
-2. With Psalm's approval, verify the public profile against GitHub, compare two accounts, and confirm signed-in renewal and logout. Record any gaps.
-3. Review the Phase 3 diff with Psalm. Wait for explicit merge approval and live verification before starting Phase 4.
+1. Follow [the rollout guide](docs/deployment.md) to back up staging and apply the migration. Confirm revision `20261214_03`.
+2. Configure the staging services and daily command. Use disposable accounts to verify isolation, same-day retries, next-day history, print output and deletion.
+3. Review the branch and staging results with Psalm before merging. Psalm then deploys and verifies the production callback and daily schedule.
