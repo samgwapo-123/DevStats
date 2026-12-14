@@ -7,11 +7,13 @@ from app.config import get_settings
 from app.db.health import check_database_connection
 from app.routers.auth import me_router, router as auth_router
 from app.routers.me import router as me_data_router
+from app.routers.public import router as public_router
 
 app = FastAPI(title="DevStats API", version="0.1.0")
 app.include_router(auth_router)
 app.include_router(me_router)
 app.include_router(me_data_router)
+app.include_router(public_router)
 
 
 @app.get("/api/health", tags=["system"])
