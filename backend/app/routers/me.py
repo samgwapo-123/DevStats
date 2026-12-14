@@ -221,6 +221,10 @@ async def refresh(
         )
     names = ("repos", "summary", "languages", "contrib")
     await redis.delete(*(_cache_key(user, name) for name in names))
+    return await load_dashboard(user, client, redis)
+
+
+async def load_dashboard(user: User, client: GitHubClient, redis: Redis) -> Dashboard:
     # Summary fills the shared repository cache before language requests begin.
     return Dashboard.model_validate({
         "summary": await summary(user, client, redis),
