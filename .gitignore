@@ -16,6 +16,8 @@ venv/
 # Next.js / Node
 frontend/node_modules/
 frontend/.next/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
 frontend/out/
 frontend/coverage/
 npm-debug.log*
