@@ -104,3 +104,33 @@ export async function refreshDashboard(): Promise<DashboardData> {
 export async function signOut(): Promise<void> {
   await readResponse<void>(await fetch("/api/auth/logout", { method: "POST" }));
 }
+
+export type Snapshot = {
+  day: string;
+  total_stars: number;
+  followers: number;
+  contributions_year: number;
+};
+
+export async function loadHistory(signal: AbortSignal, capture: boolean) {
+  const url = "/api/me/snapshots";
+  let delayed = false;
+  if (capture) {
+    try {
+      await readResponse<void>(await fetch(url, { method: "POST", signal }));
+    } catch (error) {
+      if (signal.aborted) throw error;
+      delayed = true;
+    }
+  }
+  const rows = await readResponse<Snapshot[]>(await fetch(url, { cache: "no-store", signal }));
+  return { rows, delayed };
+}
+
+export async function deleteAccount(login: string) {
+  await readResponse<void>(await fetch("/api/me/account", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login }),
+  }));
+}
