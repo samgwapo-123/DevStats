@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import type { Contributions, PublicCalendar, PublicSummary } from "@/lib/api";
 
 const monthName = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
-const colors = ["#e7eeef", "#b7e4d6", "#69c6ab", "#218972", "#084e47"];
+const heatClasses = ["heat-0", "heat-1", "heat-2", "heat-3", "heat-4"];
 
 type ActivityData = {
   summary: Pick<PublicSummary, "activity">;
@@ -29,7 +29,7 @@ export default function Activity({ data }: { data: ActivityData }) {
             <small>{days[0].day} – {days[days.length - 1].day}</small>
           </div>
           {sum !== calendar.total && (
-            <p>GitHub reports {calendar.total} overall. Both charts use the daily counts shown here.</p>
+            <p className="chart-note">GitHub reports {calendar.total} overall. Both charts use the daily counts shown here.</p>
           )}
           <div className="chart-scroll" tabIndex={0} aria-label="Daily contributions">
             <div className="heatmap">
@@ -40,9 +40,9 @@ export default function Activity({ data }: { data: ActivityData }) {
                 const shade = Math.ceil(4 * Math.sqrt(count / maxDay));
                 return (
                   <Fragment key={day}>
-                    <div role="img" aria-label={label} title={label}
-                    onPointerEnter={() => setDetail(label)} onClick={() => setDetail(label)}
-                    style={{ gridColumn: column, gridRow: row, background: colors[shade] }} />
+                    <div role="img" aria-label={label} title={label} className={"heat-cell " + heatClasses[shade]}
+                      onPointerEnter={() => setDetail(label)} onClick={() => setDetail(label)}
+                      style={{ gridColumn: column, gridRow: row }} />
                     {day.endsWith("-01") && index < days.length - 12 && (
                       <span style={{ gridColumn: column }}>{monthName.format(new Date(day))}</span>
                     )}
@@ -53,8 +53,8 @@ export default function Activity({ data }: { data: ActivityData }) {
           </div>
           <div className="chart-heading">
             <small>{detail || "Select a day to see its count"}</small>
-            <small className="legend">Less {colors.map(color =>
-              <i key={color} style={{ background: color }} />
+            <small className="legend">Less {heatClasses.map(heat =>
+              <i key={heat} className={heat} />
             )} More</small>
           </div>
           <h3>Monthly contributions</h3>
@@ -74,7 +74,7 @@ export default function Activity({ data }: { data: ActivityData }) {
             First and last months may be partial.
           </small>
         </>
-      ) : <p role="status">Contribution data is unavailable. Try refreshing later.</p>}
+      ) : <p role="status" className="empty-note">Contribution data is unavailable. Try refreshing later.</p>}
       <h3>Repository activity</h3>
       <div className="activity-counts">
         <span><strong>{active} active</strong> Last 30 days</span>

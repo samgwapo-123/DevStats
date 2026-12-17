@@ -60,9 +60,9 @@ export default function History({ capture }: { capture: boolean }) {
   return (
     <section className="panel history" aria-label="Account history">
       <h2>Account history</h2>
-      {message && <p role="status">{message} {message !== "Loading history…" &&
-        <button type="button" className="sign-out" onClick={() => setAttempt(n => n + 1)}>Retry</button>}</p>}
-      {rows && rows.length === 0 && <p>Your first daily snapshot will appear here.</p>}
+      {message && <p className="history-status" role="status">{message} {message !== "Loading history…" &&
+        <button type="button" className="btn-link" onClick={() => setAttempt(n => n + 1)}>Retry</button>}</p>}
+      {rows && rows.length === 0 && <p className="empty-note">Your first daily snapshot will appear here.</p>}
       {rows && rows.length > 0 && <>
         <small>{rows[0].day} – {rows[rows.length - 1].day} · One snapshot per day (UTC)
           {rows.length === 1 && " · Trends appear after your second snapshot."}
