@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-export default function Search({ compare = false, a = "", b = "" }) {
+type Props = { compare?: boolean; a?: string; b?: string };
+
+export default function Search({ compare = false, a = "", b = "" }: Props) {
   const router = useRouter();
   return (
     <form className="lookup" onSubmit={event => {
@@ -17,10 +19,10 @@ export default function Search({ compare = false, a = "", b = "" }) {
           {compare ? "Developer " + (index + 1) : "GitHub username"}
           <input name={name} required maxLength={39} defaultValue={index ? b : a}
             pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*" placeholder={index ? "octocat" : "samgwapo-123"}
-            autoCapitalize="none" spellCheck={false} />
+            autoCapitalize="none" autoComplete="off" spellCheck={false} />
         </label>
       ))}
-      <button className="button button-secondary">{compare ? "Compare" : "View profile"}</button>
+      <button className="btn btn-primary" type="submit">{compare ? "Compare" : "View profile"}</button>
     </form>
   );
 }
