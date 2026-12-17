@@ -65,7 +65,9 @@ export default function History({ capture }: { capture: boolean }) {
       {rows && rows.length === 0 && <p>Your first daily snapshot will appear here.</p>}
       {rows && rows.length > 0 && <>
         <small>{rows[0].day} – {rows[rows.length - 1].day} · One snapshot per day (UTC)
-          {rows.length === 1 && " · Trends appear after your second snapshot."}</small>
+          {rows.length === 1 && " · Trends appear after your second snapshot."}
+          {rows.length > 1 && rows.length < 7 &&
+            ` · ${rows.length} daily snapshots so far — trends fill in as more days are recorded.`}</small>
         <div className="trends">
           {metrics.map(([metric, label]) => <Trend key={metric} rows={rows} metric={metric} label={label} />)}
         </div>
